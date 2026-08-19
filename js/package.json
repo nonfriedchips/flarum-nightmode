@@ -1,6 +1,6 @@
 {
   "name": "@nonfriedchips/flarum-nightmode",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "prettier": "@flarum/prettier-config",
   "dependencies": {
@@ -17,7 +17,8 @@
   "scripts": {
     "dev": "webpack --mode development --watch",
     "build": "webpack --mode production",
-    "format": "prettier --write src",
-    "format-check": "prettier --check src"
+    "test": "node --test test/*.test.js",
+    "format": "prettier --write src test",
+    "format-check": "prettier --check src test"
   }
 }

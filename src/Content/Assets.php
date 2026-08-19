@@ -111,9 +111,13 @@ class Assets extends \Flarum\Frontend\Content\Assets
     {
         $actor = RequestUtil::getActor($request);
         $default = (int) resolve('flarum.settings')->get('fof-nightmode.default_theme');
+        $cookie = Arr::get($request->getCookieParams(), 'flarum_nightmode');
 
-        if ($actor->getPreference('fofNightMode_perDevice')) {
-            return (int) Arr::get($request->getCookieParams(), 'flarum_nightmode', $default);
+        // Theme switches write this cookie before starting the asynchronous
+        // preference request. Prefer it so navigation is never held up by, or
+        // races with, the backend save.
+        if ($cookie !== null && in_array((string) $cookie, ['0', '1', '2'], true)) {
+            return (int) $cookie;
         }
 
         return (int) ($actor->getPreference('fofNightMode') ?? $default);

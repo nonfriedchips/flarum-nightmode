@@ -28,21 +28,16 @@ export function switchTheme() {
   if (user) {
     const val = isLight ? Themes.DARK : Themes.LIGHT;
 
-    if (!!user.preferences().fofNightMode_perDevice) {
-      perDevice.set(val);
-      setTheme();
-      return;
-    }
+    // Apply the preference locally before starting any request. The cookie is
+    // also available to the server if the user navigates while saving.
+    perDevice.set(val);
+    setTheme();
 
-    user
-      .savePreferences({
+    if (!user.preferences().fofNightMode_perDevice) {
+      user.savePreferences({
         fofNightMode: val,
-      })
-      .then(() => {
-        // need to force-update selected theme (as it's only set
-        // on a page load and redraw doesn't count as a page load)
-        setTheme();
       });
+    }
   } else {
     const newTheme = toggleThrough(theme);
 

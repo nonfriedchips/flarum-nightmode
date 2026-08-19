@@ -1,24 +1,23 @@
 import app from 'flarum/common/app';
 import Themes from '../common/Themes';
-import { get } from './helpers/perDeviceSetting';
+import { getStored } from './helpers/perDeviceSetting';
 
 export default function getTheme() {
-  const user = app.session.user;
+  // The cookie is the local, synchronous source of truth. It is written before
+  // an account preference is saved, so navigating while that request is still
+  // pending keeps the selected theme on the next page.
+  const CookieTheme = getStored();
 
-  const IsUsingPerDeviceSettings = !user || !!user.preferences().fofNightMode_perDevice;
-  const SelectedTheme = user && user.preferences().fofNightMode;
-
-  let value;
-
-  if (IsUsingPerDeviceSettings) {
-    // fetch through LS is per device enabled
-    value = get();
-  } else {
-    if (typeof SelectedTheme === 'number' && SelectedTheme !== -1) {
-      // use user prefs
-      value = SelectedTheme;
-    }
+  if (typeof CookieTheme === 'number' && [Themes.AUTO, Themes.LIGHT, Themes.DARK].includes(CookieTheme)) {
+    return CookieTheme;
   }
 
-  return typeof value === 'number' ? value : Themes.DEFAULT();
+  const user = app.session.user;
+  const SelectedTheme = user && user.preferences().fofNightMode;
+
+  if (typeof SelectedTheme === 'number' && SelectedTheme !== -1) {
+    return SelectedTheme;
+  }
+
+  return Themes.DEFAULT();
 }

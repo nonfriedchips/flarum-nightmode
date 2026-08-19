@@ -67,15 +67,11 @@ export default function () {
                   perDevice.remove();
                 }
 
-                user
-                  .savePreferences({
-                    fofNightMode_perDevice: checked,
-                  })
-                  .then(() => {
-                    // need to force-update selected theme (as it's only set
-                    // on a page load and redraw doesn't count as a page load)
-                    setTheme();
-                  });
+                setTheme();
+
+                user.savePreferences({
+                  fofNightMode_perDevice: checked,
+                });
               },
             },
             trans('device_specific_setting_checkbox')
@@ -84,24 +80,18 @@ export default function () {
             value: currentTheme,
             className: 'Settings-theme--input',
             onchange: (e) => {
-              if (PerDevice) {
-                perDevice.set(e);
+              // Always store and apply the selection locally first. In account
+              // mode the same value is persisted asynchronously below.
+              perDevice.set(e);
+              setTheme();
 
-                setTheme();
+              if (PerDevice) {
                 return;
               }
 
-              user
-                .savePreferences({
-                  fofNightMode: e,
-                })
-                .then(() => {
-                  m.redraw();
-
-                  // need to force-update selected theme (as it's only set
-                  // on a page load and redraw doesn't count as a apge load)
-                  setTheme();
-                });
+              user.savePreferences({
+                fofNightMode: e,
+              });
             },
             options,
           }),

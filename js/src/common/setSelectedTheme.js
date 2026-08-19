@@ -18,17 +18,9 @@ export default function setSelectedTheme() {
 }
 
 export function setTheme() {
-  const { user } = app.session;
-
-  const PerDevice = app.session.user?.preferences().fofNightMode_perDevice;
-
-  if (!user || PerDevice) {
-    fixInvalidThemeSetting();
-  }
-
-  if (PerDevice) {
-    fixInvalidThemeSetting();
-  }
+  // A cookie can temporarily override the backend preference for every user,
+  // not only guests or users with per-device mode enabled.
+  fixInvalidThemeSetting();
 
   const CurrentTheme = getTheme();
 

@@ -3,18 +3,22 @@
     and handle them before they can break Flarum for users.
 
     E.g. if a user manually edited their cookies to
-    set their theme to an invalid value, this theme would
-    detect that, and reset it to 0 (auto).
+    set their theme to an invalid value, this detects and
+    removes it so normal backend/default fallback can apply.
 */
 
 import Themes from '../common/Themes';
-import { get, set } from './helpers/perDeviceSetting';
+import { getStored, remove } from './helpers/perDeviceSetting';
 
 export default function fixInvalidThemeSetting() {
   // get array of valid values without duplicate entries
   let validValues = Array.from(new Set(Object.values(Themes)));
 
-  const Theme = get();
+  const Theme = getStored();
+
+  if (typeof Theme === 'undefined') {
+    return;
+  }
 
   if (isNaN(Theme)) {
     resetTheme('Theme is not a valid integer! Resetting...');
@@ -27,5 +31,5 @@ export default function fixInvalidThemeSetting() {
 function resetTheme(reason) {
   console.warn(reason);
 
-  set(Themes.DEFAULT());
+  remove();
 }

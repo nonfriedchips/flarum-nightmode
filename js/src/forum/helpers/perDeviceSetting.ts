@@ -3,15 +3,17 @@ import Themes from '../../common/Themes';
 
 export const KEY = 'flarum_nightmode';
 
-export const get = () => {
+export const getStored = () => {
   const value = Cookies.get(KEY);
 
   if (!value && value !== '0') {
-    return Themes.DEFAULT();
+    return undefined;
   }
 
   return Number(value);
 };
+
+export const get = () => getStored() ?? Themes.DEFAULT();
 
 export const set = (val) =>
   Cookies.set(KEY, val, {
