@@ -1,0 +1,83 @@
+name: Release
+
+on:
+    push:
+        tags:
+            - "v*"
+
+permissions:
+    contents: write
+
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    release:
+        name: Build & Release
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Check out tagged source
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Set up Node
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: js/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci --ignore-scripts
+              working-directory: js
+
+            - name: Check formatting
+              run: npm run format-check
+              working-directory: js
+
+            - name: Build production bundles
+              run: npm run build
+              working-directory: js
+
+            - name: Verify committed bundles
+              run: git diff --exit-code -- js/dist
+
+            - name: Verify tag matches package version
+              env:
+                  RELEASE_TAG: ${{ github.ref_name }}
+              run: |
+                  version="${RELEASE_TAG#v}"
+                  package_version="$(jq -r '.version' composer.json)"
+
+                  if [ "$version" != "$package_version" ]; then
+                    echo "Tag $RELEASE_TAG does not match composer.json version $package_version" >&2
+                    exit 1
+                  fi
+
+            - name: Build release archives
+              env:
+                  RELEASE_TAG: ${{ github.ref_name }}
+              run: |
+                  version="${RELEASE_TAG#v}"
+                  package="flarum-nightmode-$version"
+
+                  mkdir -p release
+                  git archive --format=zip --prefix="$package/" HEAD > "release/$package.zip"
+                  git archive --format=tar --prefix="$package/" HEAD | gzip -9 > "release/$package.tar.gz"
+
+                  cd release
+                  sha256sum "$package.zip" "$package.tar.gz" > SHA256SUMS
+
+            - name: Publish GitHub Release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh release create "${{ github.ref_name }}" \
+                    release/flarum-nightmode-* \
+                    release/SHA256SUMS \
+                    --verify-tag \
+                    --title "Night Mode ${{ github.ref_name }}" \
+                    --generate-notes

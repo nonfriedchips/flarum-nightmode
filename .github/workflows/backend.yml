@@ -1,0 +1,21 @@
+name: PHP CI
+
+on:
+    workflow_dispatch:
+    push:
+        branches:
+            - main
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    phpstan:
+        uses: flarum/framework/.github/workflows/REUSABLE_backend.yml@1.x
+        with:
+            enable_backend_testing: false
+            enable_phpstan: true
+            php_versions: '["7.4", "8.1", "8.4"]'
+
+            backend_directory: .
